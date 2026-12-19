@@ -28,7 +28,7 @@ body:
     attributes:
       label: NetUse version
       description: Shown in the About window.
-      placeholder: "1.6.0"
+      placeholder: "1.6.1"
     validations:
       required: true
   - type: dropdown

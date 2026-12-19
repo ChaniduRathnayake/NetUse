@@ -82,8 +82,8 @@ Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN NetUse /F"; Flags: runh
 
 [Code]
 const
-  FILE_ATTRIBUTE_REPARSE_POINT = $400;
-  INVALID_FILE_ATTRIBUTES = $FFFFFFFF;
+  ATTR_REPARSE_POINT = $400;
+  ATTR_INVALID = $FFFFFFFF;
 
 function GetFileAttributes(lpFileName: String): Cardinal;
   external 'GetFileAttributesW@kernel32.dll stdcall';
@@ -160,7 +160,7 @@ begin
   Dir := DataDir();
   Attr := GetFileAttributes(Dir);
   // missing, or a link someone put in its place: never follow it
-  if (Attr = INVALID_FILE_ATTRIBUTES) or ((Attr and FILE_ATTRIBUTE_REPARSE_POINT) <> 0) then
+  if (Attr = ATTR_INVALID) or ((Attr and ATTR_REPARSE_POINT) <> 0) then
     Exit;
   if SuppressibleMsgBox('Also delete your NetUse usage history and settings (' + Dir + ')?',
       mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
