@@ -42,6 +42,12 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <PublishReadyToRun>true</PublishReadyToRun>
     <DebugType>embedded</DebugType>
+    <!-- PRIVACY: debug info stays embedded (error.log needs its line numbers), but without the builder's folder path
+         (which can hold a Windows user name) or the URL and commit of whatever Git repo the folder happens to be in. -->
+    <PathMap>$(MSBuildProjectDirectory)=/_/NetUse</PathMap>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <EnableSourceLink>false</EnableSourceLink>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
 
