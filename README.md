@@ -105,14 +105,14 @@ NetUse runs elevated. Its threat model is a program running as you *without* adm
 - Paths read from data are restricted to local drives; network and UNC paths are never touched (reading an icon from `\\host\x.exe` could leak NTLM credentials).
 - Firewall rule names and program paths are validated, and a half-created block is rolled back.
 - .NET startup hooks are disabled. CSV export neutralises spreadsheet formulas in app names.
-- Country flags come from a table built into NetUse, so no address is ever sent to a lookup service. Host-name lookups can be turned off in Settings.
+- Country flags come from a table built into NetUse, so the addresses your apps connect to are never sent to a country-lookup service. Host-name lookups can be turned off in Settings.
 - Builds fail on any package with a known moderate or worse vulnerability, and packages come only from nuget.org (`nuget.config`).
 - **Kill switch, IPv6 guard and website routing** use Windows Filtering Platform filters in a dynamic session: Windows removes them the moment NetUse exits or crashes, so they can never lock you out after NetUse is gone. New filters are added before old ones are removed, so a settings change never leaves a gap.
 - **Upload limits** are Windows QoS policies in the active store (gone after a restart; NetUse rebuilds them). They're made by Windows PowerShell from System32 with no profile, modules only from System32 and .NET profiler variables removed.
 - **Website names per app** come from Windows' own DNS client events: nothing is intercepted, changed or sent anywhere. Names devices announce (mDNS, NetBIOS) are asked only of devices on your own network and are shown as plain text.
 - **Speed test** and **connection checks** talk only to Cloudflare (`speed.cloudflare.com`, `1.1.1.1`, `cp.cloudflare.com`), from the chosen network's own address. The **update check** reads only GitHub's public release information for this project and links only to its release page.
 - **Reports** HTML-encode every name in them (apps, hosts, websites, networks), since those come from programs and the network.
-- **App Routing** uses only documented Windows APIs (no third-party driver). Its settings are admin-only. Its IPv6 filters vanish with NetUse (dynamic WFP session). Its routes are temporary and removed when NetUse exits. It never routes gateways, DNS servers, local addresses or another program's host routes. The public-address lookup goes only to the HTTPS address in its settings, without cookies, redirects or a proxy.
+- **App Routing** uses only documented Windows APIs (no third-party driver). Its settings are admin-only. Its IPv6 filters vanish with NetUse (dynamic WFP session). Its routes are temporary and removed when NetUse exits. It never routes gateways, DNS servers, local addresses or another program's host routes. **Public-address lookup** (on by default): to show each network's public address, country and provider, NetUse asks `ipinfo.io` over HTTPS through that network, so `ipinfo.io` sees that network's public address. This happens only while the Routing page is open or App Routing is on. It sends no cookies, follows no redirects and uses no proxy. Turn it off with *Show each network's public address* on the Routing page.
 
 ## Build from source
 
