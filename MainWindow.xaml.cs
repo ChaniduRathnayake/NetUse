@@ -400,8 +400,8 @@ public partial class MainWindow : Window
     /// <summary>(theme brush key, badge kind, category) for an alert type.</summary>
     private static (string key, string kind, string category) EventStyle(string type) => type switch
     {
-        "New app" or "New location" or "Blocked" or "Remote Desktop" or "Evil twin" or "Tampering" => ("Danger", "bad", "Security"),
-        "Spike" or "Speed" or "CPU" or "Memory" or "Data plan" or "New device" or "Hosts file" or "Firewall"
+        "New app" or "New location" or "Blocked" or "Remote Desktop" or "Evil twin" or "ARP spoofing" or "Tampering" => ("Danger", "bad", "Security"),
+        "Spike" or "Speed" or "CPU" or "Memory" or "Data plan" or "New device" or "Router changed" or "Hosts file" or "Firewall"
             or "Startup error" or "Unsafe folder" or "Database" or "Outage" or "VPN" or "Data package" => ("Warning", "warn", "Warning"),
         _ => ("Info", "info", "Information")
     };
@@ -411,7 +411,7 @@ public partial class MainWindow : Window
     {
         "New device" => "",
         "Remote Desktop" => "",
-        "Wi-Fi" or "Evil twin" => "",
+        "Wi-Fi" or "Evil twin" or "ARP spoofing" or "Router changed" => "",
         "Hosts file" => "",
         "Tampering" or "Unsafe folder" => "\uEA18",
         "Startup" or "Startup error" => "\uE7E8",

@@ -1262,6 +1262,9 @@
               <local:SettingRow Title="Wi-Fi access point changes" Description="Detects a known network name served by a new or less secure access point (evil twin).">
                 <CheckBox x:Name="SwAlertWifi" Style="{StaticResource Switch}" Checked="Switch_Click" Unchecked="Switch_Click" Tag="alertWifi" AutomationProperties.Name="Alert on Wi-Fi changes"/>
               </local:SettingRow>
+              <local:SettingRow Title="Router impersonation" Description="Another device starts answering as your router (ARP spoofing), or the router isn't the one seen before.">
+                <CheckBox x:Name="SwAlertArp" Style="{StaticResource Switch}" Checked="Switch_Click" Unchecked="Switch_Click" Tag="alertArp" AutomationProperties.Name="Alert on router impersonation"/>
+              </local:SettingRow>
               <local:SettingRow Title="Hosts file changes" Description="The Windows hosts file can silently redirect websites.">
                 <CheckBox x:Name="SwAlertHosts" Style="{StaticResource Switch}" Checked="Switch_Click" Unchecked="Switch_Click" Tag="alertHosts" AutomationProperties.Name="Alert on hosts file changes"/>
               </local:SettingRow>

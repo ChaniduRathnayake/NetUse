@@ -14,7 +14,7 @@ namespace NetUse;
 ///   daily  - per-day bytes per app (rollup)  (totals, usage periods, data plan - fast)
 ///   flows  - per-hour bytes per app/host/port (hosts, traffic types, WAN/LAN)
 /// </summary>
-public class Database
+public class Database : IGatewayStore
 {
     /// <summary>%ProgramData%\NetUse, resolved without the (user-controllable) environment: see <see cref="TrustedPaths"/>.</summary>
     public static string Dir => Path.Combine(TrustedPaths.ProgramData, "NetUse");
@@ -26,7 +26,7 @@ public class Database
 
     private static readonly string[] Tables =
         { "usage", "daily", "flows", "hosts", "devices", "wifi", "apps", "alerts", "blocked", "settings", "app_paths", "route_learned",
-          "net_usage", "networks", "quality", "outages", "speedtests", "app_domains" };
+          "net_usage", "networks", "quality", "outages", "speedtests", "app_domains", "gateways" };
 
     /// <summary>Set when the database was set aside at startup (for an alert).</summary>
     public string? TamperNote { get; }
@@ -65,7 +65,9 @@ public class Database
                CREATE TABLE IF NOT EXISTS outages(id INTEGER PRIMARY KEY AUTOINCREMENT, adapter TEXT NOT NULL, name TEXT NOT NULL, start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL);
                CREATE TABLE IF NOT EXISTS speedtests(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, adapter TEXT NOT NULL, name TEXT NOT NULL,
                                                      down REAL, up REAL, ping REAL, jitter REAL, error TEXT);
-               CREATE TABLE IF NOT EXISTS app_domains(app TEXT NOT NULL, domain TEXT NOT NULL, last_seen INTEGER NOT NULL, hits INTEGER NOT NULL, PRIMARY KEY(app, domain));");
+               CREATE TABLE IF NOT EXISTS app_domains(app TEXT NOT NULL, domain TEXT NOT NULL, last_seen INTEGER NOT NULL, hits INTEGER NOT NULL, PRIMARY KEY(app, domain));
+               CREATE TABLE IF NOT EXISTS gateways(network TEXT NOT NULL, mac TEXT NOT NULL, trusted INTEGER NOT NULL, first_seen INTEGER NOT NULL,
+                                                   last_seen INTEGER NOT NULL, PRIMARY KEY(network, mac));");
         var cols = Query("PRAGMA table_info(alerts)", r => r.GetString(1)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var col in new[] { "app TEXT", "path TEXT", "remote TEXT", "proto TEXT", "sent INTEGER", "recv INTEGER" })
             if (!cols.Contains(col.Split(' ')[0])) Exec("ALTER TABLE alerts ADD COLUMN " + col);
@@ -395,6 +397,14 @@ public class Database
         Exec("INSERT OR REPLACE INTO wifi(ssid,bssid,auth,first_seen) VALUES($s,$b,$a,$t)",
             ("$s", ssid), ("$b", bssid), ("$a", auth), ("$t", DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
 
+    public List<GatewayRow> GetGateways(string network) =>
+        Query("SELECT mac, trusted, first_seen, last_seen FROM gateways WHERE network=$n",
+            r => new GatewayRow(r.GetString(0), r.GetInt64(1) != 0, r.GetInt64(2), r.GetInt64(3)), ("$n", network));
+
+    public void SaveGateway(string network, GatewayRow g) =>
+        Exec("INSERT OR REPLACE INTO gateways(network,mac,trusted,first_seen,last_seen) VALUES($n,$m,$t,$f,$l)",
+            ("$n", network), ("$m", g.Mac), ("$t", g.Trusted ? 1 : 0), ("$f", g.FirstSeen), ("$l", g.LastSeen));
+
     // ================================================================= maintenance
     public void Prune(int days)
     {
@@ -408,7 +418,8 @@ public class Database
 
     public void ClearHistory() =>
         Exec(@"DELETE FROM usage; DELETE FROM daily; DELETE FROM flows; DELETE FROM apps; DELETE FROM app_paths; DELETE FROM alerts; DELETE FROM hosts;
-               DELETE FROM devices; DELETE FROM wifi; DELETE FROM net_usage; DELETE FROM quality; DELETE FROM outages; DELETE FROM speedtests; DELETE FROM app_domains;");
+               DELETE FROM devices; DELETE FROM wifi; DELETE FROM net_usage; DELETE FROM quality; DELETE FROM outages; DELETE FROM speedtests; DELETE FROM app_domains;
+               DELETE FROM gateways;");
 
     // ================================================================= per network: usage, names, quality, outages, speed tests
     public void AddNetUsage(long hour, IReadOnlyList<(string id, long sent, long recv)> rows)

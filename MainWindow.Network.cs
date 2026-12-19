@@ -22,11 +22,18 @@ public partial class MainWindow
     private DeviceScanner.LocalNet? _net;
     private int _watchTick, _rdpPort = 3389;
     private bool _watchBusy, _netBusy, _scanning;
+    private GatewayGuard? _gateways;
 
     // ============================================================ background watch
     private void StartWatch()
     {
         _rdpPort = ConnectionScanner.RdpPort();
+        var guard = _gateways = new GatewayGuard(_db);
+        System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged += (_, _) =>
+        {
+            // only adapters that really lost their connection: a device on the network can cause other address changes
+            try { foreach (var a in NetAdapters.List().Where(a => !a.Usable)) guard.Disconnected(a.Id); } catch { }
+        };
         _watchTimer.Tick += async (_, _) => await WatchTick();
         _watchTimer.Start();
         _ = WatchTick();
@@ -41,6 +48,7 @@ public partial class MainWindow
             bool slow = _watchTick++ % 12 == 0; // every minute
             var raw = await Task.Run(() => { try { return ConnectionScanner.Read(); } catch { return new List<ConnectionScanner.Raw>(); } });
             CheckRdp(raw);
+            await CheckGateways();
             if (slow)
             {
                 var (wifi, arp, net, fw) = await Task.Run(() =>
@@ -87,6 +95,49 @@ public partial class MainWindow
                 "", "", w.Bssid, "", 0, 0);
         else
             AddAlertRaw("Wi-Fi", $"New access point for \"{w.Ssid}\" ({w.Bssid}).", "", "", w.Bssid, "", 0, 0);
+    }
+
+    /// <summary>ARP spoofing: another device starts answering for the router (see <see cref="GatewayGuard"/>).</summary>
+    private async Task CheckGateways()
+    {
+        if (_gateways is not { } guard) return;
+        long now = Now;
+        var found = await Task.Run(() =>
+        {
+            var list = new List<(GatewayEvent e, NetAdapter a, string others)>();
+            try
+            {
+                // VPNs have no router to imitate, and phones change their address on every USB connection
+                var adapters = NetAdapters.List().Where(a => a.Usable && a.Kind is not (NetKind.Vpn or NetKind.Tethering)).ToList();
+                if (adapters.Count == 0) return list;
+                var wifi = adapters.Any(a => a.Kind == NetKind.WiFi) ? WifiInfo.Read() : null;
+                var neighbours = DeviceScanner.ReadNeighbours();
+                foreach (var a in adapters)
+                {
+                    string gw = a.Gateway4!.ToString();
+                    string? mac = neighbours.FirstOrDefault(n => n.IfIndex == a.IfIndex && n.Ip == gw).Mac;
+                    var w = a.Kind == NetKind.WiFi ? wifi : null;
+                    var link = new GatewayLink(a.Id, (w != null ? "wifi:" + w.Ssid : a.Id) + "|" + gw, $"{w?.Bssid}|{a.IPv4}");
+                    if (guard.Observe(link, mac, now) is { } e)
+                        list.Add((e, a, string.Join(", ", neighbours.Where(n => n.IfIndex == a.IfIndex && n.Mac == mac && n.Ip != gw).Select(n => n.Ip).Take(3))));
+                }
+            }
+            catch (Exception ex) { App.Log(ex); }
+            return list;
+        });
+        if (found.Count == 0 || !_db.GetBool("alertArp", true)) return;
+        static string Card(string mac) => Oui.Vendor(mac) is { Length: > 0 } v ? $"{mac}, {v}" : mac;
+        foreach (var (e, a, others) in found)
+        {
+            string gw = a.Gateway4!.ToString();
+            string also = others.Length > 0 ? $" The same device also uses {others}." : "";
+            if (e.Spoofing)
+                AddAlertRaw("ARP spoofing", $"Another device now answers as your router {gw} on {a.Name} ({Card(e.Mac)}; before: {Card(e.Previous)}).{also} " +
+                    "It could be reading your traffic. If you just replaced the router, this is normal.", "", "", gw, "", 0, 0);
+            else
+                AddAlertRaw("Router changed", $"The router {gw} on {a.Name} isn't the one seen before ({Card(e.Mac)}; before: {Card(e.Previous)}).{also} " +
+                    "This is normal with a new router, a Wi-Fi extender or a different network.", "", "", gw, "", 0, 0);
+        }
     }
 
     private void CheckDevices(List<DeviceScanner.ArpEntry> arp)

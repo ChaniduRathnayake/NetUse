@@ -741,10 +741,13 @@ public static class DeviceScanner
     public record ArpEntry(string Ip, string Mac);
     public record LocalNet(string Name, string Ip, int Prefix, string Gateway, string Mac, bool Wireless, long Speed);
 
-    /// <summary>IPv4 neighbours from the ARP cache (dynamic/static unicast entries only).</summary>
-    public static List<ArpEntry> ReadArp()
+    /// <summary>IPv4 neighbours from the ARP cache, one entry per device.</summary>
+    public static List<ArpEntry> ReadArp() => ReadNeighbours().Select(n => new ArpEntry(n.Ip, n.Mac)).DistinctBy(a => a.Mac).ToList();
+
+    /// <summary>Every IPv4 address in the ARP cache with its adapter (dynamic/static unicast entries only).</summary>
+    public static List<(int IfIndex, string Ip, string Mac)> ReadNeighbours()
     {
-        var list = new List<ArpEntry>();
+        var list = new List<(int, string, string)>();
         int size = 0;
         GetIpNetTable(IntPtr.Zero, ref size, false);
         if (size <= 0) return list;
@@ -753,7 +756,6 @@ public static class DeviceScanner
         {
             if (GetIpNetTable(buf, ref size, false) != 0) return list;
             int n = Marshal.ReadInt32(buf);
-            var seen = new HashSet<string>();
             for (int i = 0; i < n; i++)
             {
                 IntPtr r = buf + 4 + i * 24;   // MIB_IPNETROW: index, physLen, phys[8], addr, type
@@ -766,7 +768,7 @@ public static class DeviceScanner
                 var ib = ip.GetAddressBytes();
                 if (ib[0] >= 224 || ib[3] == 255 || ib[3] == 0) continue;
                 string macText = string.Join(":", mac.Select(b => b.ToString("X2")));
-                if (seen.Add(macText)) list.Add(new ArpEntry(ip.ToString(), macText));
+                list.Add((Marshal.ReadInt32(r, 0), ip.ToString(), macText));
             }
         }
         finally { Marshal.FreeHGlobal(buf); }

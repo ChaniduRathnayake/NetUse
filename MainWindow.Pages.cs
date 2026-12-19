@@ -154,6 +154,7 @@ public partial class MainWindow
         SwAlertDevice.IsChecked = _db.GetBool("alertDevice", true);
         SwAlertRdp.IsChecked = _db.GetBool("alertRdp", true);
         SwAlertWifi.IsChecked = _db.GetBool("alertWifi", true);
+        SwAlertArp.IsChecked = _db.GetBool("alertArp", true);
         SwAlertHosts.IsChecked = _db.GetBool("alertHosts", true);
         SwAlertSpike.IsChecked = _db.GetBool("alertSpike", true);
         SwResolve.IsChecked = _db.GetBool("resolveHosts", true);
