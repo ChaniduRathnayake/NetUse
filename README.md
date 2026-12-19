@@ -152,3 +152,7 @@ NetUse is Windows-only. It relies on kernel ETW tracing and Windows Firewall, so
 | `tools/make-geoip.py` | Rebuilds the country table |
 | `tools/icon/` | Draws the app icon: `dotnet run --project tools/icon -- .` writes `app.ico` (16–256 px, each size drawn separately so the tray icon stays sharp), `app.png` and `preview.png`. `--from <image> <folder>` makes an icon from finished artwork instead (`art/` keeps earlier artwork) |
 | `build.bat` | Builds the exe, the portable zip and the installer |
+
+## License
+
+NetUse is released under the [MIT License](LICENSE).
