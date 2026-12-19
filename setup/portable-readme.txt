@@ -24,7 +24,7 @@ New in 1.6
   upload speed) and the websites each app looked up.
   Routing page: route websites, schedules, and a VPN kill switch (add your
   VPN app to "Always allowed programs" first).
-  Settings: Ask about new apps, usage reports, update check (notify only).
+  Settings: Ask about new apps, usage reports, update check.
 
 Where data is kept
   Usage history and settings: C:\ProgramData\NetUse

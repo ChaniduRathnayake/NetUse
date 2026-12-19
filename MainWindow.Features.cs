@@ -23,10 +23,10 @@ public partial class MainWindow
     private readonly DispatcherTimer _featTimer = new() { Interval = TimeSpan.FromSeconds(10) };
     private readonly CancellationTokenSource _featCts = new();
     private int _featTicks, _ctlBusy;
-    private string _updateUrl = "";
 
     private void InitFeatures()
     {
+        Task.Run(Updates.CleanUp);
         try
         {
             _dnsWatch = new DnsWatcher();
@@ -116,33 +116,41 @@ public partial class MainWindow
         if (hosts.Count > 0) _db.SetHostNames(hosts.GroupBy(x => x.Item1).Select(g => g.Last()).ToList());
     }
 
-    // ------------------------------------------------------------------ update check (notify only)
+    // ------------------------------------------------------------------ update check and one-click update
     private void SwUpdates_Click(object sender, RoutedEventArgs e)
     {
         if (!_ready || _syncing) return;
         _db.SetBool("checkUpdates", SwUpdates.IsChecked == true);
         if (SwUpdates.IsChecked == true) CheckUpdates(true);
-        else SetText(UpdateRow, "Once a day, asks GitHub whether a newer NetUse has been released and tells you. Nothing is downloaded or installed by itself.");
+        else
+        {
+            if (_updateCts == null) UpdateBanner.Visibility = Visibility.Collapsed;
+            SetText(UpdateRow, "Once a day, asks GitHub whether a newer NetUse has been released and tells you. Nothing is downloaded or installed until you click Update now.");
+        }
     }
+
+    private UpdateInfo? _update;
+    private CancellationTokenSource? _updateCts;
+    private string _updateLater = ""; // the version "Later" was clicked for (until NetUse restarts)
 
     private async void CheckUpdates(bool manual)
     {
-        if (!_db.GetBool("checkUpdates", true)) return;
+        if (!_db.GetBool("checkUpdates", true) || _updateCts != null) return;
         try
         {
-            var r = await Updates.CheckAsync(_featCts.Token);
-            if (r is not { } found)
+            if (await Updates.CheckAsync(_featCts.Token) is not { } found)
             {
-                if (manual) SetText(UpdateRow, $"You have the latest version ({Updates.Current.ToString(3)}).");
+                if (manual) SetText(UpdateRow, $"You have the latest version ({Updates.Current}).");
                 return;
             }
-            _updateUrl = found.url;
-            string v = found.version.ToString(3);
-            SetText(UpdateRow, $"NetUse {v} is available (you have {Updates.Current.ToString(3)}). Open Alerts or About to get it.");
+            _update = found;
+            string v = found.Version.ToString();
+            SetText(UpdateRow, $"NetUse {v} is available (you have {Updates.Current}).");
+            if (manual || _updateLater != v) ShowUpdate($"You have {Updates.Current}. Your history and settings are kept.");
             if (_db.GetStr("updateSeen", "") != v)
             {
                 _db.Set("updateSeen", v);
-                AddAlertRaw("Update", $"NetUse {v} is available (you have {Updates.Current.ToString(3)}). Download it from the release page: {found.url}", "", "", "", "", 0, 0);
+                AddAlertRaw("Update", $"NetUse {v} is available (you have {Updates.Current}). Open NetUse to update, or get it from {found.Page}", "", "", "", "", 0, 0);
             }
         }
         catch (OperationCanceledException) { }
@@ -151,6 +159,58 @@ public partial class MainWindow
             if (manual) SetText(UpdateRow, "Couldn't reach GitHub to check for updates. NetUse tries again tomorrow.");
             App.Log(ex);
         }
+    }
+
+    /// <summary>One click updates an installed copy; a portable one (or a release without a checkable installer) gets the download page.</summary>
+    private void ShowUpdate(string text)
+    {
+        if (_update is not { } u) return;
+        UpdateTitle.Text = $"NetUse {u.Version} is available";
+        UpdateText.Text = text;
+        UpdateNow.Content = u.Setup != null && Updates.Installed() ? "Update now" : "Download page";
+        UpdateNow.Visibility = UpdateNews.Visibility = Visibility.Visible;
+        UpdateLater.Content = "Later";
+        UpdateBanner.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateNews_Click(object sender, RoutedEventArgs e) { if (_update is { } u) Shell.OpenUrl(u.Page); }
+
+    private void UpdateLater_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateCts != null) { _updateCts.Cancel(); return; } // "Cancel" during the download
+        _updateLater = _update?.Version.ToString() ?? "";
+        UpdateBanner.Visibility = Visibility.Collapsed;
+    }
+
+    private async void UpdateNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_update is not { } u || _updateCts != null) return;
+        if (u.Setup is not { } setup || !Updates.Installed()) { Shell.OpenUrl(u.Page); return; }
+        if (_routing?.Snapshot().Item1.KillSwitch == true && !Dialog.Confirm(this, "Update NetUse?",
+                "The VPN kill switch is off while NetUse updates and restarts, usually for less than a minute.", "Update", false)) return;
+        _updateCts = CancellationTokenSource.CreateLinkedTokenSource(_featCts.Token);
+        UpdateNow.Visibility = UpdateNews.Visibility = Visibility.Collapsed;
+        UpdateLater.Content = "Cancel";
+        UpdateText.Text = "Downloading…";
+        string? problem = null;
+        try
+        {
+            var progress = new Progress<int>(p => { if (_updateCts != null) UpdateText.Text = $"Downloading… {p}%"; });
+            string file = await Updates.DownloadAsync(setup, progress, _updateCts.Token);
+            Updates.Install(file);
+            ExitApp(); // the installer replaces NetUse and starts it again
+            return;
+        }
+        catch (OperationCanceledException) { problem = "The update was cancelled."; }
+        catch (Exception ex)
+        {
+            App.Log(ex);
+            problem = ex is System.IO.InvalidDataException
+                ? "The update wasn't installed: the download doesn't match what GitHub lists."
+                : "The update couldn't be downloaded or started. Try again, or use the download page under What's new.";
+        }
+        finally { _updateCts?.Dispose(); _updateCts = null; }
+        ShowUpdate(problem);
     }
 
     // ------------------------------------------------------------------ data packages: alerts at 80% and 100%

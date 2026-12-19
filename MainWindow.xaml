@@ -111,7 +111,7 @@
   </Window.Resources>
 
   <Grid x:Name="Root">
-    <Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
 
     <!-- ===================== Top bar (title bar + navigation) ===================== -->
     <Border Background="{DynamicResource TopBar}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
@@ -175,8 +175,25 @@
       </Grid>
     </Border>
 
+    <!-- ===================== Update available ===================== -->
+    <Border x:Name="UpdateBanner" Grid.Row="1" Visibility="Collapsed" Background="{DynamicResource InfoFill}"
+            BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="24,10">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="UpdateNews" Content="What's new" Style="{StaticResource BtnGhost}" Margin="0,0,8,0" Click="UpdateNews_Click"/>
+          <Button x:Name="UpdateLater" Content="Later" Style="{StaticResource BtnSecondary}" Margin="0,0,8,0" Click="UpdateLater_Click"/>
+          <Button x:Name="UpdateNow" Content="Update now" Click="UpdateNow_Click"/>
+        </StackPanel>
+        <TextBlock Text="&#xE896;" Style="{StaticResource Glyph}" FontSize="16" Foreground="{DynamicResource Primary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+          <TextBlock x:Name="UpdateTitle" FontWeight="SemiBold"/>
+          <TextBlock x:Name="UpdateText" Style="{StaticResource Muted}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
     <!-- ===================== Pages ===================== -->
-    <Grid Grid.Row="1" x:Name="PageHost" Margin="24,20,24,20">
+    <Grid Grid.Row="2" x:Name="PageHost" Margin="24,20,24,20">
 
       <!-- ============ Overview ============ -->
       <ScrollViewer x:Name="PageOverview" Tag="Overview" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -1196,7 +1213,7 @@
               <local:SettingRow Title="Desktop notifications" Description="Turn off for discreet mode: alerts are still recorded, but no pop-ups.">
                 <CheckBox x:Name="SwNotify" Style="{StaticResource Switch}" Checked="Switch_Click" Unchecked="Switch_Click" Tag="notify" AutomationProperties.Name="Desktop notifications"/>
               </local:SettingRow>
-              <local:SettingRow x:Name="UpdateRow" Title="Check for updates" Description="Once a day, asks GitHub whether a newer NetUse has been released and tells you. Nothing is downloaded or installed by itself.">
+              <local:SettingRow x:Name="UpdateRow" Title="Check for updates" Description="Once a day, asks GitHub whether a newer NetUse has been released and tells you. Nothing is downloaded or installed until you click Update now.">
                 <CheckBox x:Name="SwUpdates" Style="{StaticResource Switch}" Checked="SwUpdates_Click" Unchecked="SwUpdates_Click" AutomationProperties.Name="Check for updates"/>
               </local:SettingRow>
             </StackPanel>

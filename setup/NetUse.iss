@@ -74,7 +74,9 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent runascurrentuser
+; "Update now" in NetUse runs this installer silently and expects NetUse back afterwards
+Filename: "{app}\{#AppExe}"; Flags: nowait runascurrentuser; Check: UpdatedFromNetUse
 
 [UninstallRun]
 ; remove the "Start with Windows" logon task if it was turned on
@@ -87,6 +89,11 @@ const
 
 function GetFileAttributes(lpFileName: String): Cardinal;
   external 'GetFileAttributesW@kernel32.dll stdcall';
+
+function UpdatedFromNetUse(): Boolean;
+begin
+  Result := WizardSilent() and (ExpandConstant('{param:RELAUNCH|0}') = '1');
+end;
 
 // True while a NetUse.exe started from Dir is running (checked on the real process, not on a mutex name).
 function NetUseRunningFrom(const Dir: String): Boolean;
