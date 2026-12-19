@@ -18,16 +18,17 @@
 
 ---
 
-<!-- Screenshots: add the PNGs listed in docs/screenshots/README.md, then remove this comment's start and end lines.
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/overview.png" width="49%" alt="Overview page">
-  <img src="docs/screenshots/firewall.png" width="49%" alt="Firewall page">
-  <img src="docs/screenshots/routing.png" width="49%" alt="App Routing page">
-  <img src="docs/screenshots/widget.png" width="49%" alt="Taskbar speed widget">
+  <img src="docs/screenshots/overview.png" alt="Overview page: live speed, usage totals, live traffic graph and recent alerts">
 </p>
--->
+<p align="center">
+  <img src="docs/screenshots/firewall.png" alt="Firewall page: one switch per app to allow or block its traffic">
+</p>
+<p align="center">
+  <img src="docs/screenshots/routing.png" alt="App Routing page: Brave sent through Wi-Fi and Discord through Ethernet">
+</p>
 
 ## Features
 
