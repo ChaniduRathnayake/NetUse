@@ -18,6 +18,17 @@
 
 ---
 
+<!-- Screenshots: add the PNGs listed in docs/screenshots/README.md, then remove this comment's start and end lines.
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/overview.png" width="49%" alt="Overview page">
+  <img src="docs/screenshots/firewall.png" width="49%" alt="Firewall page">
+  <img src="docs/screenshots/routing.png" width="49%" alt="App Routing page">
+  <img src="docs/screenshots/widget.png" width="49%" alt="Taskbar speed widget">
+</p>
+-->
+
 ## Features
 
 | Page | What it does |
@@ -152,6 +163,10 @@ NetUse is Windows-only. It relies on kernel ETW tracing and Windows Firewall, so
 | `tools/make-geoip.py` | Rebuilds the country table |
 | `tools/icon/` | Draws the app icon: `dotnet run --project tools/icon -- .` writes `app.ico` (16–256 px, each size drawn separately so the tray icon stays sharp), `app.png` and `preview.png`. `--from <image> <folder>` makes an icon from finished artwork instead (`art/` keeps earlier artwork) |
 | `build.bat` | Builds the exe, the portable zip and the installer |
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem privately, see [SECURITY.md](SECURITY.md).
 
 ## License
 
